@@ -22,8 +22,8 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; -webki
 .air-tick { stroke: #3a424d; stroke-width: 1; }
 .air-scale, .air-month { fill: #6b7480; font-size: 14px; }
 .air-title { fill: #cfd6de; font-size: 18px; letter-spacing: 1.5px; }
-.air-sub { fill: #7b8490; font-size: 15px; }
-.air-credit { fill: #5d6672; font-size: 12px; }
+.air-sub { fill: #7b8490; font-size: 15px; letter-spacing: 0; }
+.air-credit { fill: #5d6672; font-size: 12px; letter-spacing: 0; }
 .air-line { fill: none; stroke-width: 3; stroke-linejoin: miter; stroke-linecap: butt; stroke-dasharray: 1; stroke-dashoffset: 1; animation: air-draw 2.4s ease-out forwards; }
 .air-spark { opacity: 0.85; }
 .air-halo { animation: air-pulse 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
@@ -203,8 +203,7 @@ function draw () {
 	for (; !tiny && d.getTime() < p.to; d.setMonth(d.getMonth() + 1)) {
 		const x = X(d.getTime());
 		root.appendChild(svg("line", { class: "air-tick", x1: x, x2: x, y1: y1, y2: y1 + 5 }));
-		const gapX = X(d.getTime() + 30 * 24 * 3600 * 1000) - x;
-		if (x + 20 < x1 && !(d.getMonth() === 1 && gapX < 52)) {   // months packed tight: February gives its place to the year beside January
+		if (x + 20 < x1) {
 			const label = svg("text", { class: "air-month", x: x + 4, y: y1 + 21 }, d.toLocaleDateString("en-US", { month: "short" }));
 			if (d.getMonth() === 0) label.appendChild(svg("tspan", { class: "air-year", dx: 3 }, `’${String(d.getFullYear()).slice(2)}`));
 			root.appendChild(label);
@@ -310,33 +309,39 @@ function draw () {
 			return;
 		}
 		const note = svg("text", { class: `air-note${s.move ? " air-fresh" : ""}${up ? " air-up" : down ? " air-down" : ""}`, x: nx, y: 16 });
-		note.textContent = `${up ? `▲ +${mv.toFixed(1)}` : down ? `▼ ${mv.toFixed(1)}` : "— steady"}${s.move ? " just now" : up || down ? " this month" : ""} · ${s.model}`.slice(0, 32);
+		note.textContent = `${up ? `▲ +${mv.toFixed(1)}` : down ? `▼ ${mv.toFixed(1)}` : "— steady"}${s.move ? " just now" : up || down ? " this month" : ""} · ${s.model}`;
 		row.appendChild(note);
 	});
 	try { localStorage.setItem("air-rows", JSON.stringify(rows)); } catch (e) { /* not essential */ }
 	if (settle.length) setTimeout(() => settle.forEach((f) => f()), 80);
 
-	if (!tiny) root.appendChild(svg("text", { class: "air-title", x: 14, y: small ? 22 : 26 }, "AI INTELLIGENCE"));
+	// the title and its subtitle are one line of text, so the subtitle always starts where the title ends (fonts differ between devices)
+	const head = svg("text", { x: 14, y: small ? 22 : 26 });
+	head.appendChild(svg("tspan", { class: "air-title" }, "AI INTELLIGENCE"));
+	if (!small) head.appendChild(svg("tspan", { class: "air-sub", dx: 16 }, "each company's best model · data pulled from Epoch AI"));
+	if (!tiny) root.appendChild(head);
+	let keyText = null;
 	if (!small) {
 		const mark = svg("g", { class: "air-rogue air-rogue-key" });
 		mark.appendChild(svg("circle", { class: "air-rogue-halo", cx: 21, cy: 42, r: 7, filter: "url(#air-glow)" }));
 		mark.appendChild(svg("circle", { class: "air-rogue-ring", cx: 21, cy: 42, r: 5 }));
-		mark.appendChild(svg("text", { class: "air-rogue-keytext", x: 33, y: 46.5 }, "rogue agent"));
+		keyText = svg("text", { class: "air-rogue-keytext", x: 33, y: 46.5 }, "rogue agent");
+		mark.appendChild(keyText);
 		root.appendChild(mark);
 	}
-	if (!small) root.appendChild(svg("text", { class: "air-sub", x: 172, y: 26 }, "each company's best model · data pulled from Epoch AI"));
 	const got = new Date(p.freshAt || p.updated);
 	const when = got.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 	const oldText = `⚠ last updated ${got.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} ${when}`;
-	if (!small) root.appendChild(svg("text", { class: `air-credit${old ? " air-old" : ""}`, x: 112, y: 46.5 }, old ? oldText : `· last updated ${when}`));
+	if (!small) keyText.appendChild(svg("tspan", { class: `air-credit${old ? " air-old" : ""}`, dx: 8 }, old ? oldText : `· last updated ${when}`));   // follows the "rogue agent" key on the same line
 	else if (!tiny) root.appendChild(svg("text", { class: `air-credit${old ? " air-old" : ""}`, x: x1, y: 21, "text-anchor": "end" }, old ? oldText : "data pulled from Epoch AI"));
 
 	holder.replaceChildren(root);
-	// fonts differ between devices: place the subtitle and the "last updated" note just after the words before them
-	const after = (cls, gap) => { const n = root.querySelector(cls); return n ? n.getBBox().x + n.getComputedTextLength() + gap : 0; };
-	const sub = root.querySelector(".air-sub"), credit = root.querySelector(".air-credit");
-	if (sub) { sub.setAttribute("x", after(".air-title", 14)); if (after(".air-sub", 0) > W - 8) sub.remove(); }
-	if (credit && !small) credit.setAttribute("x", after(".air-rogue-keytext", 8));
+	// no room for the subtitle beside the title: leave it out
+	const sub = head.querySelector(".air-sub");
+	if (sub && head.getBBox().width > W - 28) sub.remove();
+	// month names that would run into the one before them (the year beside January takes room) are left out
+	let lastRight = -1e9;
+	root.querySelectorAll(".air-month").forEach((m) => { const b = m.getBBox(); if (b.x < lastRight + 5) m.remove(); else lastRight = b.x + b.width; });
 	// a note under a name must end before the edge of the screen: shorten it a letter at a time
 	root.querySelectorAll(".air-note").forEach((n) => {
 		const room = W - 10 - Number(n.getAttribute("x"));

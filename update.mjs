@@ -20,6 +20,7 @@ const CSV_URL = "https://epoch.ai/data/eci_scores.csv";
 const DAY = 24 * 60 * 60 * 1000;
 const config = {
 	days: 365,
+	historyFrom: "2023-01-01T00:00:00Z",
 	showMoveDays: 7,
 	rogueFeeds: [
 		"https://rss.nytimes.com/services/xml/rss/nyt/Technology.xml",
@@ -136,6 +137,7 @@ function markers (rogue, from) {
 
 function build (rows, moves) {
 	const now = Date.now(), from = now - config.days * DAY;
+	const hist = Date.parse(config.historyFrom);   // the page can be turned back this far
 	const models = rows
 		.map((r) => ({ name: r["Display name"] || r.Model, org: r.Organization, eci: Number(r.eci), at: Date.parse(`${r.date}T12:00:00Z`) }))
 		.filter((m) => m.org && Number.isFinite(m.eci) && Number.isFinite(m.at) && m.at <= now);
@@ -148,7 +150,7 @@ function build (rows, moves) {
 		for (const m of mine) {
 			if (best && m.eci <= best.eci) continue;
 			best = m;
-			if (m.at <= from) steps[0] = { t: from, v: m.eci, model: m.name };
+			if (m.at <= hist) steps[0] = { t: hist, v: m.eci, model: m.name };
 			else steps.push({ t: m.at, v: m.eci, model: m.name });
 		}
 		const pts = steps.filter(Boolean);
@@ -167,7 +169,7 @@ function build (rows, moves) {
 		if (Math.abs(s.value - m.value) >= 0.1) { m.delta = Math.round((s.value - m.value) * 10) / 10; m.at = now; m.value = s.value; }
 		if (m.at && now - m.at < config.showMoveDays * DAY) s.move = { delta: m.delta, at: m.at };
 	}
-	return { series, from, to: now, updated: now, freshAt: now };
+	return { series, from, hist, to: now, updated: now, freshAt: now };
 }
 
 // ---- one run ----

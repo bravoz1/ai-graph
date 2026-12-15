@@ -191,10 +191,12 @@ function draw () {
 	const endD = new Date(p.to); endD.setDate(1); endD.setHours(0, 0, 0, 0); endD.setMonth(endD.getMonth() + 1);
 	const end = endD.getTime();
 	// the months can be turned like a wheel: back to the start of the records, forward to the end of LAST_YEAR
-	const span = end - p.from;
-	shift = Math.max(Math.min(0, (p.hist || p.from) - p.from), Math.min(shift, new Date(LAST_YEAR + 1, 0, 1).getTime() - end));
+	// twelve whole months are on screen, the current one last: when a new month begins, every month clicks one place to the left
+	const startD = new Date(endD); startD.setMonth(startD.getMonth() - 12);
+	const start = startD.getTime(), span = end - start;
+	shift = Math.max(Math.min(0, (p.hist || start) - start), Math.min(shift, new Date(LAST_YEAR + 1, 0, 1).getTime() - end));
 	turn.span = span; turn.px = (x1 - x0) * k;
-	const ws = p.from + shift, we = end + shift, upTo = Math.min(end, we);   // the stretch of time on screen; the lines stop at the present (drawn at the coming 1st of the month)
+	const ws = start + shift, we = end + shift, upTo = Math.min(end, we);   // the stretch of time on screen; the lines stop at the present (drawn at the coming 1st of the month)
 	// each company's line inside that stretch: the score it came in with, then every step up
 	const seen = live.map((s) => {
 		let carry = null; const pts = [];
@@ -228,9 +230,10 @@ function draw () {
 	for (; !tiny && d.getTime() <= we; d.setMonth(d.getMonth() + 1)) {
 		const x = X(d.getTime());
 		root.appendChild(svg("line", { class: "air-tick", x1: x, x2: x, y1: y1, y2: y1 + 5 }));
-		{   // a month that has only just begun is named too, its name running on past the end of the lines (so "Jan '27" shows from January 1)
-			const label = svg("text", { class: "air-month", x: x + 4, y: y1 + 21 }, d.toLocaleDateString("en-US", { month: "short" }));
-			if (d.getMonth() === 0) label.appendChild(svg("tspan", { class: "air-year", dx: 3 }, `’${String(d.getFullYear()).slice(2)}`));
+		{   // each month's name sits under the END of that month, so the current month is right under the glowing dots
+			const m = new Date(d); m.setMonth(m.getMonth() - 1);
+			const label = svg("text", { class: "air-month", x, y: y1 + 21, "text-anchor": "middle" }, m.toLocaleDateString("en-US", { month: "short" }));
+			if (m.getMonth() === 0) label.appendChild(svg("tspan", { class: "air-year", dx: 3 }, `’${String(m.getFullYear()).slice(2)}`));
 			root.appendChild(label);
 		}
 	}

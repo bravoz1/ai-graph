@@ -203,7 +203,7 @@ function draw () {
 	for (; !tiny && d.getTime() < p.to; d.setMonth(d.getMonth() + 1)) {
 		const x = X(d.getTime());
 		root.appendChild(svg("line", { class: "air-tick", x1: x, x2: x, y1: y1, y2: y1 + 5 }));
-		if (x + 20 < x1) {
+		{   // a month that has only just begun is named too, its name running on past the end of the lines (so "Jan '27" shows from January 1)
 			const label = svg("text", { class: "air-month", x: x + 4, y: y1 + 21 }, d.toLocaleDateString("en-US", { month: "short" }));
 			if (d.getMonth() === 0) label.appendChild(svg("tspan", { class: "air-year", dx: 3 }, `’${String(d.getFullYear()).slice(2)}`));
 			root.appendChild(label);
@@ -341,7 +341,15 @@ function draw () {
 	if (sub && head.getBBox().width > W - 28) sub.remove();
 	// month names that would run into the one before them (the year beside January takes room) are left out
 	let lastRight = -1e9;
-	root.querySelectorAll(".air-month").forEach((m) => { const b = m.getBBox(); if (b.x < lastRight + 5) m.remove(); else lastRight = b.x + b.width; });
+	let lastMonth = null;
+	root.querySelectorAll(".air-month").forEach((m) => {
+		const b = m.getBBox();
+		if (b.x < lastRight + 5) {
+			// two names touch: the one carrying the year stays
+			if (m.querySelector(".air-year") && lastMonth && !lastMonth.querySelector(".air-year")) lastMonth.remove(); else { m.remove(); return; }
+		}
+		lastRight = b.x + b.width; lastMonth = m;
+	});
 	// a note under a name must end before the edge of the screen: shorten it a letter at a time
 	root.querySelectorAll(".air-note").forEach((n) => {
 		const room = W - 10 - Number(n.getAttribute("x"));

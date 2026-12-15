@@ -1,0 +1,39 @@
+name: Update the graph
+on:
+  schedule:
+    - cron: "7 * * * *"     # every hour
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+concurrency:
+  group: update
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Get the last published data
+        run: |
+          mkdir -p site
+          git fetch --depth 1 origin gh-pages 2>/dev/null && git show FETCH_HEAD:data.enc > prev.enc || rm -f prev.enc
+      - name: Build the locked data
+        env:
+          PAGE_PASSWORD: ${{ secrets.PAGE_PASSWORD }}
+        run: node update.mjs prev.enc site/data.enc
+      - name: Publish
+        run: |
+          cp index.html icon.png robots.txt .nojekyll site/
+          cd site
+          git init -q -b gh-pages
+          git config user.name "graph-updater"
+          git config user.email "graph-updater@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Update"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages

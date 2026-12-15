@@ -1,0 +1,14 @@
+{
+  "_how_to_use": [
+    "Your say over the red 'rogue agent' markers. The automatic watcher never overrides this file.",
+    "add:    put a marker in by hand. date is YYYY-MM-DD; time is optional, like 15:30 (leave it empty to show the date only).",
+    "remove: hide a marker the watcher got wrong. Write a few words from its headline.",
+    "rename: change what a marker says. match = a few words from its headline; name is shown in gold, company beside it.",
+    "After changing this file, the page picks it up at the next hourly update"
+  ],
+  "add": [
+    { "date": "2026-07-10", "time": "", "name": "OpenAI", "company": "Hugging Face", "note": "OpenAI's experimental agents broke into Hugging Face's systems (date from news reports; no exact time given)" }
+  ],
+  "remove": [],
+  "rename": []
+}

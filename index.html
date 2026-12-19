@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI Intelligence</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AI Graph">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* the graph fills the whole screen, inside the rounded corners and the home bar */
+.air { position: fixed; top: env(safe-area-inset-top, 0px); right: env(safe-area-inset-right, 0px); bottom: env(safe-area-inset-bottom, 0px); left: env(safe-area-inset-left, 0px);
+	overflow: hidden; background: radial-gradient(120% 140% at 80% 40%, #10151c 0%, #07090c 70%); }
+.air-svg { display: block; width: 100%; height: 100%; font-family: "Roboto Condensed", "Avenir Next Condensed", "Helvetica Neue", Arial, sans-serif; }
+.air-grid { stroke: #171c22; stroke-width: 1; shape-rendering: crispEdges; }
+.air-tick { stroke: #3a424d; stroke-width: 1; }
+.air-scale, .air-month { fill: #6b7480; font-size: 14px; }
+.air-title { fill: #cfd6de; font-size: 18px; letter-spacing: 1.5px; }
+.air-sub { fill: #7b8490; font-size: 15px; letter-spacing: 0; }
+.air-credit { fill: #5d6672; font-size: 12px; letter-spacing: 0; }
+.air-line { fill: none; stroke-width: 3; stroke-linejoin: miter; stroke-linecap: butt; stroke-dasharray: 1; stroke-dashoffset: 1; animation: air-draw 2.4s ease-out forwards; }
+.air-spark { opacity: 0.85; }
+.air-halo { animation: air-pulse 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.air-dot { stroke: #000; stroke-width: 1; }
+.air-core { fill: #fff; }
+.air-lead { fill: none; stroke-width: 1; opacity: 0.45; }
+.air-name { font-size: 21px; font-weight: 700; }
+.air-score { fill: #fff; font-size: 21px; }
+.air-note { fill: #7b8490; font-size: 12.5px; }
+.air-note.air-up { fill: #6fcf8f; }
+.air-note.air-down { fill: #ff7b7b; }
+.air-note.air-fresh { animation: air-blink 1.6s ease-in-out infinite; font-weight: 700; }
+@keyframes air-draw { to { stroke-dashoffset: 0; } }
+@keyframes air-pulse { 0%, 100% { opacity: 0.45; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.5); } }
+@keyframes air-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+.air-name.air-sm, .air-score.air-sm { font-size: 17px; }
+.air-row { transition: transform 1.8s ease-in-out; }
+.air-rank { fill: #8a94a0; font-size: 19px; font-weight: 700; }
+.air-rank.air-sm { font-size: 15px; }
+.air-moved .air-rank { fill: #fff; animation: air-blink 1.2s ease-in-out infinite; }
+.air-moved-up .air-rank { fill: #6fcf8f; }
+.air-moved-down .air-rank { fill: #ff7b7b; }
+.air-rogue-stem { stroke: #ff4646; stroke-width: 2; shape-rendering: crispEdges; }
+.air-rogue-ring { fill: #07090c; stroke: #ff4646; stroke-width: 2.5; }
+.air-rogue-halo { fill: #ff4646; opacity: 0.55; }
+.air-rogue-halo { animation: air-pulse 2.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.air-rogue-ring { animation: air-ring 2.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.air-rogue-new .air-rogue-halo, .air-rogue-new .air-rogue-ring { animation-duration: 1.1s; }
+.air-rogue-keytext { fill: #ff9696; font-size: 13px; letter-spacing: 0.5px; }
+@keyframes air-ring { 0%, 100% { transform: scale(0.85); } 50% { transform: scale(1.2); } }
+.air-rogue-who { font-size: 14px; paint-order: stroke; stroke: #07090c; stroke-width: 4px; stroke-linejoin: round; }
+.air-rogue-name { fill: #ffc83c; font-weight: 700; }
+.air-rogue-co { fill: #bea05a; font-size: 13px; }
+.air-rogue-when { fill: #ff9696; font-size: 13px; paint-order: stroke; stroke: #07090c; stroke-width: 4px; stroke-linejoin: round; }
+.air-credit.air-old { fill: #ffb347; font-size: 13px; font-weight: 700; }
+.air-gone { opacity: 0.45; }
+.air-gone .air-score { font-size: 13px; fill: #9aa3ad; }
+.air-year { fill: #c9d1d9; font-weight: 700; }
+.air-back { fill: #8a94a0; font-size: 13px; }
+.air-ahead { fill: #3a424d; font-size: 26px; letter-spacing: 3px; }
+/* while a finger is turning the months: nothing animates, everything follows the finger */
+.air-still .air-line { animation: none; stroke-dashoffset: 0; }
+.air-still .air-row { transition: none; }
+.air { touch-action: none; cursor: grab; }
+
+/* the lock screen */
+#lock { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: #000; font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; -webkit-user-select: auto; user-select: auto; }
+#lock.on { display: flex; }
+#lock form { width: min(340px, 86vw); text-align: center; }
+#lock h1 { color: #cfd6de; font-size: 20px; font-weight: 500; letter-spacing: 2px; margin: 0 0 22px; }
+#lock input { width: 100%; box-sizing: border-box; font-size: 20px; padding: 13px 14px; border-radius: 10px; border: 1px solid #333; background: #111; color: #fff; text-align: center; }
+#lock button { width: 100%; margin-top: 12px; font-size: 19px; padding: 13px; border-radius: 10px; border: 0; background: #2f6fed; color: #fff; }
+#lock button:disabled { opacity: 0.5; }
+#msg { color: #ffb347; font-size: 16px; min-height: 22px; margin-top: 14px; }
+#wait { position: fixed; left: 0; right: 0; bottom: 18px; text-align: center; color: #5d6672; font: 14px -apple-system, "Helvetica Neue", Arial, sans-serif; }
+</style>
+</head>
+<body>
+<div class="air" id="air"></div>
+<div id="wait"></div>
+<div id="lock"><form id="form" autocomplete="off">
+	<h1>AI INTELLIGENCE</h1>
+	<input id="pw" type="password" placeholder="Password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+	<button id="go" type="submit">Open</button>
+	<div id="msg"></div>
+</form></div>
+<script>
+"use strict";
+/* The AI INTELLIGENCE graph on its own, full screen. The data file (data.enc) is locked; this page
+ * opens it with the password typed once on this device (only the key made from it is kept here). */
+const SALT = "1fa396ea859cb75c66fd2ae4bc283a30", ROUNDS = 310000;   // must match update.mjs
+const REFRESH_MINUTES = 10, STALE_HOURS = 6, RANK_FLASH_MINUTES = 60;
+const holder = document.getElementById("air"), lockBox = document.getElementById("lock"), msg = document.getElementById("msg"), wait = document.getElementById("wait");
+let payload = null, drawn = "", key = null;
+let shift = 0, still = false, quiet = false;   // how far the months have been turned from today (in milliseconds), and whether a finger is turning them right now
+const LAST_YEAR = 2030;
+let rows = {};
+try { rows = JSON.parse(localStorage.getItem("air-rows") || "{}"); } catch (e) { rows = {}; }
+
+// ---- the lock ----
+const hex = (s) => new Uint8Array(s.match(/../g).map((h) => parseInt(h, 16)));
+const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function keyFromPassword (pw) {
+	const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+	return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: hex(SALT), iterations: ROUNDS }, base, { name: "AES-GCM", length: 256 }, true, ["decrypt"]);
+}
+async function savedKey () {
+	const s = localStorage.getItem("air-key");
+	if (!s) return null;
+	try { return await crypto.subtle.importKey("raw", b64(s), "AES-GCM", true, ["decrypt"]); } catch (e) { return null; }
+}
+async function saveKey (k) {
+	const raw = new Uint8Array(await crypto.subtle.exportKey("raw", k));
+	localStorage.setItem("air-key", btoa(String.fromCharCode(...raw)));
+}
+async function open (k, text) {
+	const raw = b64(text.trim());
+	return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw.slice(0, 12) }, k, raw.slice(12))));
+}
+async function download () {
+	const res = await fetch(`data.enc?t=${Date.now()}`, { cache: "no-store" });
+	if (!res.ok) throw new Error(`download ${res.status}`);
+	return res.text();
+}
+
+// fetch the latest data and draw it; a failed download keeps what is on screen and tries again later
+async function refresh () {
+	if (!key) return;
+	let text;
+	try { text = await download(); } catch (e) { if (!payload) wait.textContent = "No connection. Trying again…"; return; }
+	try {
+		payload = (await open(key, text)).payload;
+		wait.textContent = "";
+		draw();
+	} catch (e) {
+		// the password was changed: ask for it again
+		key = null; payload = null; localStorage.removeItem("air-key");
+		holder.replaceChildren(); drawn = "";
+		lockBox.classList.add("on");
+	}
+}
+
+document.getElementById("form").addEventListener("submit", async (ev) => {
+	ev.preventDefault();
+	const pw = document.getElementById("pw"), go = document.getElementById("go");
+	if (!pw.value) return;
+	go.disabled = true; msg.textContent = "Opening…";
+	try {
+		const text = await download();
+		const k = await keyFromPassword(pw.value);
+		try { payload = (await open(k, text)).payload; }
+		catch (e) { msg.textContent = "Wrong password. Try again."; pw.value = ""; go.disabled = false; return; }
+		key = k; await saveKey(k);
+		pw.value = ""; pw.blur(); msg.textContent = "";
+		lockBox.classList.remove("on");
+		draw();
+	} catch (e) {
+		msg.textContent = "No connection. Check the internet and try again.";
+	}
+	go.disabled = false;
+});
+
+// ---- the graph (same drawing as on the mirror, sized to the screen) ----
+function draw () {
+	const p = payload;
+	if (!p) return;
+	const pw = holder.clientWidth, ph = holder.clientHeight;
+	// everything is drawn on a 900-wide sheet on big screens (so it reads from across a room), smaller sheets on phones
+	const k = pw >= 900 ? pw / 900 : pw >= 640 ? 1 : pw / 640;
+	const W = Math.round(pw / k), H = Math.round(ph / k);
+	if (W < 200 || H < 50) return;
+	const old = !p.freshAt || Date.now() - p.freshAt > STALE_HOURS * 3600 * 1000;
+	const sig = `${W}x${H}/${p.updated}/${(p.events || []).length}/${old}/${shift}/${still}`;
+	if (sig === drawn) return;
+	drawn = sig;
+
+	const NS = "http://www.w3.org/2000/svg";
+	const svg = (tag, attrs, text) => { const n = document.createElementNS(NS, tag); for (const a in attrs) n.setAttribute(a, attrs[a]); if (text !== undefined) n.textContent = text; return n; };
+	const small = H < 190, tiny = H < 110;
+	const L = tiny ? 14 : 46, R = small ? 164 : 232, T = tiny ? 10 : small ? 34 : 62, B = tiny ? 10 : 34;
+	const x0 = L, x1 = W - R, y0 = T, y1 = H - B;
+	const live = p.series.filter((s) => !s.missing), gone = p.series.filter((s) => s.missing);
+	if (!live.length) return;
+	// the bottom line runs on to the 1st of next month, so the coming month (and in December the new year) is already named at its end
+	const endD = new Date(p.to); endD.setDate(1); endD.setHours(0, 0, 0, 0); endD.setMonth(endD.getMonth() + 1);
+	const end = endD.getTime();
+	// the months can be turned like a wheel: back to the start of the records, forward to the end of LAST_YEAR
+	// twelve whole months are on screen, the current one last: when a new month begins, every month clicks one place to the left
+	const startD = new Date(endD); startD.setMonth(startD.getMonth() - 12);
+	const start = startD.getTime(), span = end - start;
+	shift = Math.max(Math.min(0, (p.hist || start) - start), Math.min(shift, new Date(LAST_YEAR + 1, 0, 1).getTime() - end));
+	turn.span = span; turn.px = (x1 - x0) * k;
+	const ws = start + shift, we = end + shift, upTo = Math.min(end, we);   // the stretch of time on screen; the lines stop at the present (drawn at the coming 1st of the month)
+	// each company's line inside that stretch: the score it came in with, then every step up
+	const seen = live.map((s) => {
+		let carry = null; const pts = [];
+		for (const q of s.points) { if (q[0] <= ws) carry = q[1]; else if (q[0] <= upTo) pts.push(q); }
+		if (carry !== null) pts.unshift([ws, carry]);
+		return upTo > ws ? pts : [];
+	});
+	let all = seen.flatMap((pts) => pts.map((q) => q[1]));
+	if (!all.length) all = live.map((s) => s.value);   // turned ahead of today: nothing has happened there yet
+	let lo = Math.min(...all), hi = Math.max(...all);
+	const pad = Math.max(1, (hi - lo) * 0.12);
+	lo -= pad; hi += pad;
+	const X = (t) => x0 + ((t - ws) / span) * (x1 - x0);
+	const today = end >= ws && end <= we ? X(end) : null;   // where the present is on screen, when it is
+	const Y = (v) => y1 - ((v - lo) / (hi - lo)) * (y1 - y0);
+
+	const root = svg("svg", { class: `air-svg${still || quiet ? " air-still" : ""}`, viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none" });
+	const defs = svg("defs", {});
+	const glow = svg("filter", { id: "air-glow", x: "-200%", y: "-200%", width: "500%", height: "500%" });
+	glow.appendChild(svg("feGaussianBlur", { stdDeviation: "5" }));
+	defs.appendChild(glow);
+	root.appendChild(defs);
+
+	// faint score lines and the months along the bottom
+	const stepV = small ? 10 : (hi - lo) > 24 ? 10 : (hi - lo) > 10 ? 5 : 2;
+	for (let v = Math.ceil(lo / stepV) * stepV; v <= hi; v += stepV) {
+		root.appendChild(svg("line", { class: "air-grid", x1: x0, x2: x1, y1: Y(v), y2: Y(v) }));
+		if (!tiny) root.appendChild(svg("text", { class: "air-scale", x: x0 - 8, y: Y(v) + 5, "text-anchor": "end" }, String(v)));
+	}
+	const d = new Date(ws); d.setDate(1); d.setHours(0, 0, 0, 0); d.setMonth(d.getMonth() + 1);
+	for (; !tiny && d.getTime() <= we; d.setMonth(d.getMonth() + 1)) {
+		const x = X(d.getTime());
+		root.appendChild(svg("line", { class: "air-tick", x1: x, x2: x, y1: y1, y2: y1 + 5 }));
+		{   // each month's name sits under the END of that month, so the current month is right under the glowing dots
+			const m = new Date(d); m.setMonth(m.getMonth() - 1);
+			const label = svg("text", { class: "air-month", x, y: y1 + 21, "text-anchor": "middle" }, m.toLocaleDateString("en-US", { month: "short" }));
+			if (m.getMonth() === 0) label.appendChild(svg("tspan", { class: "air-year", dx: 3 }, `’${String(m.getFullYear()).slice(2)}`));
+			root.appendChild(label);
+		}
+	}
+
+	// the lines, lowest first so the leader is drawn on top
+	const order = [...live].sort((a, b) => a.value - b.value);
+	const tips = [];
+	order.forEach((s, i) => {
+		tips.push({ s, y: Y(s.value) });
+		const pts = seen[live.indexOf(s)];
+		if (!pts.length) return;   // nothing of this company in the months on screen
+		let path = "";
+		const px = (n) => Math.round(n);
+		pts.forEach(([t, v], n) => { path += n ? ` H${px(X(t))} V${px(Y(v))}` : `M${px(X(t))} ${px(Y(v))}`; });
+		path += ` H${px(X(upTo))}`;
+		const id = `air-p${i}`;
+		const line = svg("path", { class: "air-line", id, d: path, stroke: s.color, pathLength: 1 });
+		line.style.animationDelay = `${i * 0.25}s`;
+		root.appendChild(line);
+		const spark = svg("circle", { class: "air-spark", r: 3, fill: "#fff" });
+		const move = svg("animateMotion", { dur: `${9 + i * 1.7}s`, repeatCount: "indefinite", begin: `${i * 1.3}s` });
+		const ref = svg("mpath", {}); ref.setAttribute("href", `#${id}`);
+		move.appendChild(ref); spark.appendChild(move);
+		if (!still) root.appendChild(spark);
+	});
+	gone.forEach((s) => tips.push({ s, y: y1 }));
+
+	// glowing tips
+	tips.forEach(({ s, y }, i) => {
+		if (s.missing || today === null) return;   // the present is not among the months on screen
+		const halo = svg("circle", { class: "air-halo", cx: today, cy: y, r: 11, fill: s.color, filter: "url(#air-glow)" });
+		halo.style.animationDelay = `${i * 0.6}s`;
+		root.appendChild(halo);
+		root.appendChild(svg("circle", { class: "air-dot", cx: today, cy: y, r: 6, fill: s.color }));
+		root.appendChild(svg("circle", { class: "air-core", cx: today, cy: y, r: 2.4 }));
+	});
+
+	// "An AI went rogue" markers
+	if (!tiny) {
+		const taken = [], labels = [];
+		const evs = [...(p.events || [])].filter((e) => e.at >= ws && e.at <= we).sort((a, b) => b.at - a.at);
+		evs.forEach((e) => {
+			const x = Math.round(X(e.at)), top = y1 - 21;
+			const isNew = p.to - e.at < 24 * 3600 * 1000;
+			const g = svg("g", { class: `air-rogue${isNew ? " air-rogue-new" : ""}` });
+			g.appendChild(svg("line", { class: "air-rogue-stem", x1: x, x2: x, y1: top + 7, y2: y1 }));
+			g.appendChild(svg("circle", { class: "air-rogue-halo", cx: x, cy: top, r: 9, filter: "url(#air-glow)" }));
+			g.appendChild(svg("circle", { class: "air-rogue-ring", cx: x, cy: top, r: 7 }));
+			g.appendChild(svg("circle", { class: "air-core", cx: x, cy: top, r: 2 }));
+			root.appendChild(g);
+			if (small) return;
+			const dt = new Date(e.at);
+			const when = dt.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + (e.dateOnly ? "" : ` · ${dt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`);
+			const gold = e.name && e.name !== "AI agent" ? e.name : (e.company || "");
+			const maker = gold && e.company && e.company !== gold ? e.company : "";
+			const who = gold + (maker ? ` · ${maker}` : "");
+			const wWho = who.length * 7.6, wWhen = when.length * 6.6 + 14;
+			const edge = x + wWhen > x1 - 14;
+			const cx = Math.max(x0 + wWho / 2 + 2, Math.min(x1 - 14 - wWho / 2, x));
+			const span = edge ? [x1 - 6 - Math.max(wWho, wWhen) - 8, x1] : [Math.min(cx - wWho / 2, x) - 8, Math.max(cx + wWho / 2, x + wWhen) + 8];
+			if (taken.some((t) => span[0] < t[1] && span[1] > t[0])) return;
+			taken.push(span);
+			const name = svg("text", { class: "air-rogue-who", x: edge ? x1 - 6 : cx, y: top - (edge ? 30 : 14), "text-anchor": edge ? "end" : "middle" });
+			name.appendChild(svg("tspan", { class: "air-rogue-name" }, gold));
+			if (maker) name.appendChild(svg("tspan", { class: "air-rogue-co" }, ` · ${maker}`));
+			if (gold) labels.push(name);
+			labels.push(svg("text", { class: "air-rogue-when", x: edge ? x1 - 6 : x + 12, y: edge ? top - (gold ? 14 : 16) : top + 5, "text-anchor": edge ? "end" : "start" }, when));
+		});
+		labels.forEach((l) => root.appendChild(l));
+	}
+
+	// Names beside the tips, always in rank order (best on top) and numbered; they slide when the order changes.
+	const lo2 = tiny ? 16 : T + 8, hi2 = H - (small ? 8 : 26);
+	const rowH = Math.min(small ? 24 : 38, (hi2 - lo2) / Math.max(1, tips.length - 1));
+	const tight = small || rowH < 30;
+	const lab = tips.map((t) => ({ ...t, ly: t.y })).sort((a, b) => b.s.value - a.s.value || a.s.label.localeCompare(b.s.label));
+	for (let i = 0; i < lab.length; i++) lab[i].ly = Math.max(lab[i].ly, i ? lab[i - 1].ly + rowH : lo2);
+	for (let i = lab.length - 1; i >= 0; i--) lab[i].ly = Math.min(lab[i].ly, i < lab.length - 1 ? lab[i + 1].ly - rowH : hi2);
+	const before = rows;
+	rows = {};
+	const settle = [];
+	lab.forEach(({ s, y, ly }, i) => {
+		const rank = s.missing ? 0 : i + 1, was = before[s.label];
+		const movedAt = was && was.rank !== rank ? Date.now() : (was && was.movedAt) || 0;
+		const dir = was && was.rank !== rank ? (rank < was.rank ? "up" : "down") : (was && was.dir) || "";
+		rows[s.label] = { ly, rank, movedAt, dir, sheet: `${W}x${H}` };
+		const fresh = movedAt && Date.now() - movedAt < RANK_FLASH_MINUTES * 60 * 1000;
+		const row = svg("g", { class: `air-row${s.missing ? " air-gone" : fresh ? ` air-moved air-moved-${dir}` : ""}` });
+		const from = !still && was && was.sheet === `${W}x${H}` ? was.ly : ly;   // slide only when the screen is the same shape as before, and not while the months are being turned
+		row.style.transform = `translateY(${from.toFixed(1)}px)`;
+		if (Math.abs(from - ly) > 0.5) settle.push(() => { row.style.transform = `translateY(${ly.toFixed(1)}px)`; });
+		const lx = x1 + (small ? 16 : 30), nx = lx + (tight ? 17 : 20), base = tight ? 5 : 0;
+		if (!s.missing && today !== null && today + 9 < lx - 6) row.appendChild(svg("path", { class: "air-lead", d: `M${(today + 9).toFixed(1)} ${(y - ly).toFixed(1)} L${lx - 6} -4`, stroke: s.color }));
+		row.appendChild(svg("text", { class: `air-rank${tight ? " air-sm" : ""}`, x: lx, y: base }, s.missing ? "–" : String(rank)));
+		row.appendChild(svg("text", { class: `air-name${tight ? " air-sm" : ""}`, x: nx, y: base, fill: s.color }, s.label));
+		row.appendChild(svg("text", { class: `air-score${tight ? " air-sm" : ""}`, x: W - 12, y: base, "text-anchor": "end" }, s.missing ? "no data" : s.value.toFixed(1)));
+		root.appendChild(row);
+		if (small || s.missing) return;
+		const mv = s.move && s.move.delta ? s.move.delta : s.month;
+		const up = mv > 0, down = mv < 0;
+		if (tight) {
+			if (up || down) row.appendChild(svg("text", { class: `air-note${s.move ? " air-fresh" : ""}${up ? " air-up" : " air-down"}`, x: nx + 76, y: 4 }, `${up ? "▲ +" : "▼ "}${mv.toFixed(1)}`));
+			return;
+		}
+		const note = svg("text", { class: `air-note${s.move ? " air-fresh" : ""}${up ? " air-up" : down ? " air-down" : ""}`, x: nx, y: 16 });
+		note.textContent = `${up ? `▲ +${mv.toFixed(1)}` : down ? `▼ ${mv.toFixed(1)}` : "— steady"}${s.move ? " just now" : up || down ? " this month" : ""} · ${s.model}`;
+		row.appendChild(note);
+	});
+	if (!still) try { localStorage.setItem("air-rows", JSON.stringify(rows)); } catch (e) { /* not essential */ }
+	if (settle.length) setTimeout(() => settle.forEach((f) => f()), 80);
+
+	// the title and its subtitle are one line of text, so the subtitle always starts where the title ends (fonts differ between devices)
+	const head = svg("text", { x: 14, y: small ? 22 : 26 });
+	head.appendChild(svg("tspan", { class: "air-title" }, "AI INTELLIGENCE"));
+	if (!small) head.appendChild(svg("tspan", { class: "air-sub", dx: 16 }, "each company's best model · data pulled from Epoch AI"));
+	if (!tiny) root.appendChild(head);
+	let keyText = null;
+	if (!small) {
+		const mark = svg("g", { class: "air-rogue air-rogue-key" });
+		mark.appendChild(svg("circle", { class: "air-rogue-halo", cx: 21, cy: 42, r: 7, filter: "url(#air-glow)" }));
+		mark.appendChild(svg("circle", { class: "air-rogue-ring", cx: 21, cy: 42, r: 5 }));
+		keyText = svg("text", { class: "air-rogue-keytext", x: 33, y: 46.5 }, "rogue agent");
+		mark.appendChild(keyText);
+		root.appendChild(mark);
+	}
+	const got = new Date(p.freshAt || p.updated);
+	const when = got.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+	const oldText = `⚠ last updated ${got.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} ${when}`;
+	if (!small) keyText.appendChild(svg("tspan", { class: `air-credit${old ? " air-old" : ""}`, dx: 8 }, old ? oldText : `· last updated ${when}`));   // follows the "rogue agent" key on the same line
+	else if (!tiny) root.appendChild(svg("text", { class: `air-credit${old ? " air-old" : ""}`, x: x1, y: 21, "text-anchor": "end" }, old ? oldText : "data pulled from Epoch AI"));
+
+	// turned ahead of the present: these months have not happened yet
+	if (upTo <= ws && !tiny) root.appendChild(svg("text", { class: "air-ahead", x: (x0 + x1) / 2, y: (y0 + y1) / 2, "text-anchor": "middle" }, "still to come"));
+	// turned away from today: say how to get back
+	if (shift && !tiny) root.appendChild(svg("text", { class: "air-back", x: x1, y: y0 - 10, "text-anchor": "end" }, "double-tap to return to today"));
+
+	holder.replaceChildren(root);
+	// no room for the subtitle beside the title: leave it out
+	const sub = head.querySelector(".air-sub");
+	if (sub && head.getBBox().width > W - 28) sub.remove();
+	// month names that would run into the one before them (the year beside January takes room) are left out
+	let lastRight = -1e9;
+	let lastMonth = null;
+	root.querySelectorAll(".air-month").forEach((m) => {
+		const b = m.getBBox();
+		if (b.x < lastRight + 5) {
+			// two names touch: the one carrying the year stays
+			if (m.querySelector(".air-year") && lastMonth && !lastMonth.querySelector(".air-year")) lastMonth.remove(); else { m.remove(); return; }
+		}
+		lastRight = b.x + b.width; lastMonth = m;
+	});
+	// a note under a name must end before the edge of the screen: shorten it a letter at a time
+	root.querySelectorAll(".air-note").forEach((n) => {
+		const room = W - 10 - Number(n.getAttribute("x"));
+		let t = n.textContent;
+		while (t.length > 4 && n.getComputedTextLength() > room) { t = t.slice(0, -1); n.textContent = `${t.trimEnd()}…`; }
+	});
+}
+
+// ---- turning the months like a wheel: drag left or right, let go and it rolls on; double-tap returns to today ----
+const turn = { span: 0, px: 1, id: null, x: 0, from: 0, v: 0, lastX: 0, lastT: 0, moved: 0, tapAt: 0, raf: 0, idle: 0 };
+let queued = false;
+const redraw = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; draw(); }); };
+const settleTurn = () => { still = false; quiet = true; draw(); quiet = false;   // the wheel has stopped: sparks return, but the lines are not drawn in afresh
+	 clearTimeout(turn.idle); if (shift) turn.idle = setTimeout(() => { shift = 0; draw(); }, 90 * 1000); };   // left alone for a while, it goes back to today
+holder.addEventListener("pointerdown", (ev) => {
+	if (!payload || turn.id !== null) return;
+	cancelAnimationFrame(turn.raf);
+	turn.id = ev.pointerId; turn.x = turn.lastX = ev.clientX; turn.from = shift; turn.v = 0; turn.lastT = ev.timeStamp; turn.moved = 0;
+	try { holder.setPointerCapture(ev.pointerId); } catch (e) { /* fine */ }
+});
+holder.addEventListener("pointermove", (ev) => {
+	if (ev.pointerId !== turn.id) return;
+	const dx = ev.clientX - turn.x;
+	turn.moved = Math.max(turn.moved, Math.abs(dx));
+	if (turn.moved < 6) return;   // a tap, not a turn
+	const dt = ev.timeStamp - turn.lastT;
+	if (dt > 0) { turn.v = 0.7 * ((ev.clientX - turn.lastX) / dt) + 0.3 * turn.v; turn.lastX = ev.clientX; turn.lastT = ev.timeStamp; }
+	still = true;
+	shift = turn.from - (dx / turn.px) * turn.span;
+	redraw();
+});
+const letGo = (ev) => {
+	if (ev.pointerId !== turn.id) return;
+	turn.id = null;
+	if (turn.moved < 6) {
+		if (ev.timeStamp - turn.tapAt < 400) { shift = 0; turn.tapAt = 0; settleTurn(); } else turn.tapAt = ev.timeStamp;
+		return;
+	}
+	if (ev.timeStamp - turn.lastT > 120) turn.v = 0;   // the finger had stopped before lifting
+	let v = turn.v, last = performance.now();
+	const roll = (now) => {
+		const dt = Math.min(50, now - last); last = now;
+		const before = shift;
+		shift -= ((v * dt) / turn.px) * turn.span;
+		v *= Math.pow(0.95, dt / 16);
+		draw();
+		if (Math.abs(v) < 0.03 || shift === before) { settleTurn(); return; }   // slowed to a stop, or reached the first or last month
+		turn.raf = requestAnimationFrame(roll);
+	};
+	if (Math.abs(v) < 0.03) settleTurn(); else turn.raf = requestAnimationFrame(roll);
+};
+holder.addEventListener("pointerup", letGo);
+holder.addEventListener("pointercancel", letGo);
+
+// ---- keeping it alive ----
+let resizeTimer = 0;
+window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(draw, 150); });
+setInterval(refresh, REFRESH_MINUTES * 60 * 1000);
+setInterval(draw, 60 * 1000);   // so the "last updated" warning appears on time
+// ask the screen to stay on while the graph is showing (Auto-Lock set to Never does the same)
+let wake = null;
+async function stayAwake () {
+	try { if (navigator.wakeLock && document.visibilityState === "visible" && (!wake || wake.released)) wake = await navigator.wakeLock.request("screen"); } catch (e) { /* not allowed right now */ }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { refresh(); stayAwake(); } });
+document.addEventListener("click", stayAwake);
+
+(async () => {
+	if (!window.crypto || !crypto.subtle) { wait.textContent = "This page needs a secure (https) address."; return; }
+	key = await savedKey();
+	if (!key) { lockBox.classList.add("on"); return; }
+	stayAwake();
+	refresh();
+})();
+</script>
+</body>
+</html>
